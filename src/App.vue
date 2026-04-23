@@ -230,15 +230,17 @@ function clearCanvas() {
   // 记录每个图层的当前状态
   const layerStates = layers.value.map(layer => ({
     id: layer.id,
-    data: layer.canvas ? layer.canvas.toDataURL() : null
+    data: layer.canvas ? layer.canvas.toDataURL() : null,
+    width: layer.width,
+    height: layer.height
   }))
   
-  // 清空所有图层
+  // 清空所有图层 - 创建新的 canvas 并替换引用，触发响应式更新
   layers.value.forEach(layer => {
-    if (layer.canvas) {
-      const ctx = layer.canvas.getContext('2d')
-      ctx.clearRect(0, 0, layer.width, layer.height)
-    }
+    const newCanvas = document.createElement('canvas')
+    newCanvas.width = layer.width
+    newCanvas.height = layer.height
+    layer.canvas = newCanvas
   })
   
   // 添加到历史记录
@@ -252,26 +254,25 @@ function clearCanvas() {
         if (layer && state.data) {
           const img = new Image()
           img.onload = () => {
-            if (!layer.canvas) {
-              layer.canvas = document.createElement('canvas')
-              layer.canvas.width = layer.width
-              layer.canvas.height = layer.height
-            }
-            const ctx = layer.canvas.getContext('2d')
-            ctx.clearRect(0, 0, layer.width, layer.height)
+            // 创建新的 canvas 并替换引用，触发响应式更新
+            const newCanvas = document.createElement('canvas')
+            newCanvas.width = state.width
+            newCanvas.height = state.height
+            const ctx = newCanvas.getContext('2d')
             ctx.drawImage(img, 0, 0)
+            layer.canvas = newCanvas
           }
           img.src = state.data
         }
       })
     },
     redo: () => {
-      // 重新清空
+      // 重新清空 - 创建新的 canvas 并替换引用
       layers.value.forEach(layer => {
-        if (layer.canvas) {
-          const ctx = layer.canvas.getContext('2d')
-          ctx.clearRect(0, 0, layer.width, layer.height)
-        }
+        const newCanvas = document.createElement('canvas')
+        newCanvas.width = layer.width
+        newCanvas.height = layer.height
+        layer.canvas = newCanvas
       })
     }
   })
