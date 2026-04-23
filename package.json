@@ -1,0 +1,28 @@
+{
+  "name": "-vue3-api-",
+  "version": "1.0.0",
+  "description": "Vue3 开发的在线涂鸦工具，支持画笔 / 橡皮 / 颜色选择、多图层管理（新建 / 隐藏 / 调整顺序）、无限步撤销 / 重做、画笔粗细 / 透明度调整、图片导入底图（缩放 / 旋转 / 透明度调整）、一键导出 PNG/JPG，适配触摸设备双指操作。",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sheepking-oss/-Vue3-API-.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/sheepking-oss/-Vue3-API-/issues"
+  },
+  "homepage": "https://github.com/sheepking-oss/-Vue3-API-#readme",
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.6",
+    "vite": "^8.0.9",
+    "vue": "^3.5.33"
+  }
+}
