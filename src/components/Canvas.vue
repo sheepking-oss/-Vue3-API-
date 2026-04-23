@@ -5,7 +5,8 @@
     @mousedown="handleMouseDown"
     @mousemove="handleMouseMove"
     @mouseup="handleMouseUp"
-    @mouseleave="handleMouseUp"
+    @mouseenter="handleMouseEnter"
+    @mouseleave="handleMouseLeave"
     @wheel="handleWheel"
     @touchstart="handleTouchStart"
     @touchmove="handleTouchMove"
@@ -47,13 +48,9 @@
     
     <!-- 光标预览（画笔/橡皮大小） -->
     <div 
-      v-if="isDrawing && currentTool === 'brush'"
-      class="cursor-preview brush-cursor"
-      :style="cursorStyle"
-    ></div>
-    <div 
-      v-if="isDrawing && currentTool === 'eraser'"
-      class="cursor-preview eraser-cursor"
+      v-if="isMouseOverCanvas"
+      class="cursor-preview"
+      :class="currentTool === 'eraser' ? 'eraser-cursor' : 'brush-cursor'"
       :style="cursorStyle"
     ></div>
   </div>
@@ -130,6 +127,10 @@ const isDrawing = ref(false)
 const lastPoint = ref(null)
 const points = ref([])
 
+// 鼠标状态
+const isMouseOverCanvas = ref(false)
+const mousePosition = ref({ x: 0, y: 0 })
+
 // 触摸状态
 const isPinching = ref(false)
 const initialPinchDistance = ref(0)
@@ -168,7 +169,9 @@ const cursorStyle = computed(() => {
   return {
     width: `${size}px`,
     height: `${size}px`,
-    borderColor: props.currentTool === 'brush' ? props.currentColor : '#ff0000'
+    borderColor: props.currentTool === 'brush' ? props.currentColor : '#ff0000',
+    left: `${mousePosition.value.x}px`,
+    top: `${mousePosition.value.y}px`
   }
 })
 
@@ -251,10 +254,17 @@ function handleMouseDown(e) {
   
   if (!layer) return
   
-  // 记录当前图层状态用于撤销
-  if (layer.canvas) {
-    currentDrawingData.value = layer.canvas.toDataURL()
+  // 确保图层 canvas 存在
+  if (!layer.canvas) {
+    layer.canvas = document.createElement('canvas')
+    layer.canvas.width = layer.width
+    layer.canvas.height = layer.height
+    const ctx = layer.canvas.getContext('2d')
+    ctx.clearRect(0, 0, layer.width, layer.height)
   }
+  
+  // 记录当前图层状态用于撤销
+  currentDrawingData.value = layer.canvas.toDataURL()
   
   isDrawing.value = true
   lastPoint.value = coords
@@ -266,6 +276,15 @@ function handleMouseDown(e) {
 
 // 鼠标移动
 function handleMouseMove(e) {
+  // 更新鼠标位置（用于光标预览）
+  if (wrapperRef.value) {
+    const rect = wrapperRef.value.getBoundingClientRect()
+    mousePosition.value = {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top
+    }
+  }
+  
   if (!isDrawing.value) return
   
   const coords = getCanvasCoordinates(e)
@@ -280,6 +299,28 @@ function handleMouseMove(e) {
   updateLayerDisplay(props.currentLayerId)
 }
 
+// 鼠标进入
+function handleMouseEnter(e) {
+  isMouseOverCanvas.value = true
+  // 初始化鼠标位置
+  if (wrapperRef.value) {
+    const rect = wrapperRef.value.getBoundingClientRect()
+    mousePosition.value = {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top
+    }
+  }
+}
+
+// 鼠标离开
+function handleMouseLeave() {
+  isMouseOverCanvas.value = false
+  // 如果正在绘制，结束绘制
+  if (isDrawing.value) {
+    handleMouseUp()
+  }
+}
+
 // 鼠标抬起
 function handleMouseUp() {
   if (!isDrawing.value) return
@@ -290,18 +331,21 @@ function handleMouseUp() {
   if (currentDrawingData.value) {
     const layer = getCurrentLayer()
     if (layer) {
+      // 保存当前值到局部变量，确保闭包使用正确的值
+      const savedLayerId = props.currentLayerId
+      const savedPreviousData = currentDrawingData.value
       const newData = layer.canvas.toDataURL()
       
       emit('addHistory', {
         type: 'draw',
-        layerId: props.currentLayerId,
-        previousData: currentDrawingData.value,
+        layerId: savedLayerId,
+        previousData: savedPreviousData,
         newData,
         undo: () => {
-          restoreLayerData(props.currentLayerId, currentDrawingData.value)
+          restoreLayerData(savedLayerId, savedPreviousData)
         },
         redo: () => {
-          restoreLayerData(props.currentLayerId, newData)
+          restoreLayerData(savedLayerId, newData)
         }
       })
     }

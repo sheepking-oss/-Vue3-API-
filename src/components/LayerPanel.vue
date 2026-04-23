@@ -40,8 +40,8 @@
           <button 
             class="action-icon"
             @click.stop="moveLayerUp(layer.id)"
-            title="上移图层"
-            :disabled="index === layers.length - 1"
+            title="上移图层（置前）"
+            :disabled="index === 0"
           >
             ▲
           </button>
@@ -49,8 +49,8 @@
           <button 
             class="action-icon"
             @click.stop="moveLayerDown(layer.id)"
-            title="下移图层"
-            :disabled="index === 0"
+            title="下移图层（置后）"
+            :disabled="index === layers.length - 1"
           >
             ▼
           </button>
@@ -233,6 +233,8 @@ function toggleVisibility(layerId) {
 function moveLayerUp(layerId) {
   const index = props.layers.findIndex(l => l.id === layerId)
   if (index < props.layers.length - 1) {
+    // 保存当前状态用于撤销
+    const previousLayers = [...props.layers]
     const newLayers = [...props.layers]
     const temp = newLayers[index]
     newLayers[index] = newLayers[index + 1]
@@ -244,15 +246,13 @@ function moveLayerUp(layerId) {
       layerId,
       fromIndex: index,
       toIndex: index + 1,
+      previousLayers,
+      newLayers,
       undo: () => {
-        const layersToRestore = [...props.layers]
-        const temp = layersToRestore[index + 1]
-        layersToRestore[index + 1] = layersToRestore[index]
-        layersToRestore[index] = temp
-        emit('update:layers', layersToRestore)
+        emit('update:layers', [...previousLayers])
       },
       redo: () => {
-        emit('update:layers', newLayers)
+        emit('update:layers', [...newLayers])
       }
     })
     
@@ -264,6 +264,8 @@ function moveLayerUp(layerId) {
 function moveLayerDown(layerId) {
   const index = props.layers.findIndex(l => l.id === layerId)
   if (index > 0) {
+    // 保存当前状态用于撤销
+    const previousLayers = [...props.layers]
     const newLayers = [...props.layers]
     const temp = newLayers[index]
     newLayers[index] = newLayers[index - 1]
@@ -275,15 +277,13 @@ function moveLayerDown(layerId) {
       layerId,
       fromIndex: index,
       toIndex: index - 1,
+      previousLayers,
+      newLayers,
       undo: () => {
-        const layersToRestore = [...props.layers]
-        const temp = layersToRestore[index - 1]
-        layersToRestore[index - 1] = layersToRestore[index]
-        layersToRestore[index] = temp
-        emit('update:layers', layersToRestore)
+        emit('update:layers', [...previousLayers])
       },
       redo: () => {
-        emit('update:layers', newLayers)
+        emit('update:layers', [...newLayers])
       }
     })
     
